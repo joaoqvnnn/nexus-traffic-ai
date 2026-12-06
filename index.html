@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>NEXUS TRAFFIC AI — Central Autônoma de Inteligência Veicular</title>
 <style>
 :root {
@@ -12,21 +12,19 @@
   --text: #b0c4d8; --text-dim: #4a5d75; --mono: 'Consolas', 'Courier New', monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 12px; display: grid; grid-template-rows: 50px 1fr 120px; gap: 6px; padding: 6px; }
+html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 12px; }
 
-/* HEADER */
+/* DESKTOP LAYOUT */
+body { display: grid; grid-template-rows: 50px 1fr 120px; gap: 6px; padding: 6px; height: 100vh; overflow: hidden; }
 .header { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; padding: 0 16px; gap: 16px; }
-.logo { font-family: var(--mono); font-weight: bold; color: var(--accent); letter-spacing: 2px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.logo { font-family: var(--mono); font-weight: bold; color: var(--accent); letter-spacing: 2px; display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
 .dot { width: 8px; height: 8px; background: var(--good); border-radius: 50%; box-shadow: 0 0 10px var(--good); animation: pulse 1s infinite; }
 @keyframes pulse { 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.4; transform:scale(0.8);} }
 .spacer { flex: 1; }
-.stat-mini { font-family: var(--mono); font-size: 11px; color: var(--text-dim); display: flex; gap: 6px; }
+.stat-mini { font-family: var(--mono); font-size: 11px; color: var(--text-dim); display: flex; gap: 6px; white-space: nowrap; }
 .stat-mini span { color: var(--accent); font-weight: bold; }
 .tag { background: #1a2a40; padding: 2px 6px; border-radius: 3px; font-weight: bold; border: 1px solid var(--border); }
-.tag.warn { color: var(--warn); border-color: var(--warn); }
-.tag.danger { color: var(--danger); border-color: var(--danger); }
 
-/* MAIN */
 .main { display: grid; grid-template-columns: 1fr 360px; gap: 6px; min-height: 0; }
 .viewport { position: relative; background: #000; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
 canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -40,7 +38,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .tl { top: 10px; left: 10px; } .tr { top: 10px; right: 10px; text-align: right; }
 .bl { bottom: 10px; left: 10px; } .br { bottom: 10px; right: 10px; }
 
-/* SIDEBAR */
 .side { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
 .card-title { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 4px; display: flex; justify-content: space-between; }
@@ -54,7 +51,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .row { display: flex; justify-content: space-between; background: var(--bg-2); padding: 4px 6px; border-radius: 3px; border-left: 2px solid var(--accent-dim); }
 .row .v { color: var(--accent); font-weight: bold; }
 .row .v.danger { color: var(--danger); }
-.row .v.warn { color: var(--warn); }
 
 .plate-display { background: linear-gradient(135deg, #eef2f7, #d0d8e0); color: #111; font-family: var(--mono); font-weight: 900; font-size: 22px; letter-spacing: 4px; padding: 8px; text-align: center; border-radius: 4px; margin-top: 8px; border: 2px solid #4a5a75; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); }
 .plate-display.mercosul { border-top: 6px solid #1a5eb8; }
@@ -63,7 +59,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .progress { height: 3px; background: var(--bg-2); border-radius: 2px; margin-top: 4px; overflow: hidden; }
 .progress .fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.1s; }
 
-/* STATS GRID */
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
 .stat-box { background: var(--bg-2); padding: 8px 4px; text-align: center; border-radius: 4px; border: 1px solid var(--border); }
 .stat-box .n { font-family: var(--mono); font-size: 18px; font-weight: bold; color: var(--accent); }
@@ -71,7 +66,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .stat-box.good .n { color: var(--good); }
 .stat-box.danger .n { color: var(--danger); }
 
-/* LOG */
 .log-list { flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 10px; display: flex; flex-direction: column; gap: 4px; }
 .log-item { display: grid; grid-template-columns: 65px 1fr 45px 45px; background: var(--bg-2); padding: 5px 6px; border-radius: 3px; border-left: 2px solid var(--good); align-items: center; }
 .log-item.tampered { border-left-color: var(--danger); }
@@ -81,7 +75,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .log-item .s { color: var(--good); text-align: right; font-size: 9px; font-weight: bold; }
 .log-item.tampered .s { color: var(--danger); }
 
-/* FOOTER */
 .footer { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; padding: 8px 16px; }
 .bars { display: flex; flex-direction: column; gap: 6px; justify-content: center; height: 100%; }
 .bar-row { display: grid; grid-template-columns: 60px 1fr 30px; align-items: center; font-family: var(--mono); font-size: 9px; gap: 8px; }
@@ -89,6 +82,53 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
 .flow { display: flex; align-items: flex-end; height: 100%; gap: 2px; padding-top: 10px; }
 .f-bar { flex: 1; background: var(--accent-dim); border-radius: 1px 1px 0 0; min-height: 2px; transition: height 0.2s; }
+
+/* ================= MOBILE LAYOUT (CORREÇÃO DA TELA PRETA) ================= */
+@media (max-width: 900px) {
+  body { 
+    display: flex; 
+    flex-direction: column; 
+    height: auto; 
+    overflow-y: auto; 
+    padding: 6px;
+  }
+  .header { 
+    flex-wrap: wrap; 
+    padding: 10px; 
+    gap: 10px; 
+    justify-content: center; 
+  }
+  .header .stat-mini { font-size: 10px; }
+  .header .spacer { display: none; }
+  
+  .main { 
+    display: flex; 
+    flex-direction: column; 
+    height: auto; 
+  }
+  .viewport { 
+    height: 45vh; /* Pista ocupa 45% da tela do celular */
+    min-height: 250px;
+  }
+  .side { 
+    height: auto; 
+    display: flex; 
+    flex-direction: column;
+  }
+  .target-body { 
+    grid-template-columns: 120px 1fr; 
+  }
+  .log-list { 
+    max-height: 180px; /* Barra de log rola internamente */
+  }
+  .footer { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px; 
+    padding: 12px; 
+    height: auto;
+  }
+}
 </style>
 </head>
 <body>
@@ -172,9 +212,6 @@ canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; display: block
 </footer>
 
 <script>
-// ==========================================
-// NEXUS TRAFFIC AI - V3 ENGINE
-// ==========================================
 const ROAD = document.getElementById('roadCanvas');
 const ctx = ROAD.getContext('2d');
 const ZOOM = document.getElementById('zoomCanvas');
@@ -188,7 +225,6 @@ const TYPES = [
   { name: 'CAMINHÃO', w: 110, h: 45, spd: [1.2, 2.5], lanes: [0, 1] },
   { name: 'ÔNIBUS', w: 120, h: 45, spd: [1.5, 3], lanes: [0, 1] }
 ];
-// Faixas: 0=Baixo p/ Cima, 1=Baixo p/ Cima, 2=Cima p/ Baixo, 3=Cima p/ Baixo
 const LANES = [ { y: 150, dir: 1 }, { y: 280, dir: 1 }, { y: 460, dir: -1 }, { y: 600, dir: -1 } ];
 
 let vehicles = [];
@@ -198,7 +234,6 @@ let flowHistory = new Array(25).fill(0);
 let frames = 0, fpsTime = 0, currentFps = 60;
 let isNight = false, envTimer = 0, sunX = 0;
 
-// Gerador de Placa Mercosul (AAA0A00)
 function generatePlate() {
   const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const N = '0123456789';
@@ -216,7 +251,6 @@ class Vehicle {
     this.lane = laneIdx; this.dir = LANES[laneIdx].dir;
     this.speed = (Math.random() * (typeDef.spd[1] - typeDef.spd[0]) + typeDef.spd[0]) * this.dir;
     
-    // Posição inicial (fora da tela)
     this.x = this.dir === 1 ? -this.w - 100 : ROAD.width + this.w + 100;
     this.y = LANES[laneIdx].y + (Math.random() * 10 - 5);
     
@@ -226,18 +260,16 @@ class Vehicle {
     
     this.plate = generatePlate();
     this.plateProgress = 0;
-    this.status = 'pending'; // pending, scanning, reading, confirmed, tampered
+    this.status = 'pending';
     this.confidence = 0;
     this.framesInOcrZone = 0;
     
-    // 10% de chance de ser adulterada
     this.isTampered = Math.random() < 0.10;
   }
 
   update() {
     this.x += this.speed;
     
-    // Zona de leitura OCR (Centro da tela)
     const inOcrZone = this.x > ROAD.width * 0.35 && this.x < ROAD.width * 0.65;
     
     if (inOcrZone && this.status === 'pending') {
@@ -247,7 +279,7 @@ class Vehicle {
     
     if (this.status === 'reading') {
       this.framesInOcrZone++;
-      this.plateProgress = Math.min(1, this.framesInOcrZone / 30); // Leitura em ~0.5s
+      this.plateProgress = Math.min(1, this.framesInOcrZone / 30);
       
       if (this.plateProgress >= 1) {
         this.status = this.isTampered ? 'tampered' : 'confirmed';
@@ -259,7 +291,7 @@ class Vehicle {
         if (this.status === 'tampered') stats.tampered++;
         
         addLog(this);
-        document.getElementById('hAction').textContent = this.status === 'tampered' ? `⚠️ ADULTERAÇÃO DETECTADA: ${this.plate}` : `✅ PLACA CONFIRMADA: ${this.plate}`;
+        document.getElementById('hAction').textContent = this.status === 'tampered' ? `⚠️ ADULTERAÇÃO: ${this.plate}` : `✅ CONFIRMADA: ${this.plate}`;
       }
     }
   }
@@ -267,48 +299,40 @@ class Vehicle {
   draw(ctx) {
     const isTarget = targetVehicle && targetVehicle.id === this.id;
     
-    // Sombra do carro
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
     ctx.ellipse(this.x, this.y + this.h/2 - 2, this.w/2, 4, 0, 0, Math.PI*2);
     ctx.fill();
 
-    // Corpo do carro
     ctx.fillStyle = this.color;
     ctx.beginPath();
     ctx.roundRect(this.x - this.w/2, this.y - this.h/2, this.w, this.h, 5);
     ctx.fill();
     
-    // Detalhes (Vidro)
     ctx.fillStyle = 'rgba(20,30,40,0.8)';
     ctx.beginPath();
     ctx.roundRect(this.x - this.w/2 + 10, this.y - this.h/2 + 5, this.w - 20, this.h - 10, 3);
     ctx.fill();
 
-    // Faróis
     ctx.fillStyle = isNight ? '#ffffaa' : '#ffffff';
     const headX = this.dir === 1 ? this.x + this.w/2 - 4 : this.x - this.w/2 + 2;
     ctx.fillRect(headX, this.y - this.h/2 + 6, 4, 6);
     ctx.fillRect(headX, this.y + this.h/2 - 12, 4, 6);
 
-    // Luz de freio
     ctx.fillStyle = '#ff0000';
     const tailX = this.dir === 1 ? this.x - this.w/2 + 2 : this.x + this.w/2 - 4;
     ctx.fillRect(tailX, this.y - this.h/2 + 6, 2, 6);
 
-    // Bounding Box da IA
     if (isTarget || this.status !== 'pending') {
       ctx.strokeStyle = this.status === 'tampered' ? '#ff3366' : (isTarget ? '#00e5ff' : 'rgba(0,229,255,0.3)');
       ctx.lineWidth = isTarget ? 2 : 1;
       ctx.strokeRect(this.x - this.w/2 - 4, this.y - this.h/2 - 4, this.w + 8, this.h + 8);
       
-      // Etiqueta
       ctx.fillStyle = this.status === 'tampered' ? '#ff3366' : '#00e5ff';
       ctx.font = 'bold 10px monospace';
       ctx.fillText(`${this.id} | ${this.colorName} | ${Math.round(Math.abs(this.speed)*15)}km/h`, this.x - this.w/2, this.y - this.h/2 - 8);
       
       if (this.status !== 'pending') {
-        // Placa visual
         ctx.fillStyle = this.status === 'tampered' ? '#ff3366' : '#00ff9c';
         ctx.fillRect(this.x - 25, this.y - 6, 50, 12);
         ctx.fillStyle = '#000';
@@ -319,7 +343,7 @@ class Vehicle {
 }
 
 function spawnVehicle() {
-  if (vehicles.length > 40) return; // Limite massivo
+  if (vehicles.length > 40) return;
   const v = new Vehicle();
   vehicles.push(v);
   stats.total++;
@@ -346,10 +370,9 @@ function updateTarget() {
   let bestScore = -Infinity;
   
   for (const v of vehicles) {
-    // Prioriza quem está longe (chegando) mas já é detectável, ou está no meio
     const distToCenter = Math.abs(v.x - ROAD.width / 2);
     let score = (1000 - distToCenter);
-    if (v.status === 'pending') score += 2000; // Prioridade máxima
+    if (v.status === 'pending') score += 2000;
     if (v.status === 'tampered') score += 1500;
     
     if (score > bestScore) {
@@ -362,7 +385,6 @@ function updateTarget() {
     targetVehicle = best;
     if (!best) return;
     
-    // Atualiza UI
     document.getElementById('tId').textContent = best.id;
     document.getElementById('tType').textContent = best.typeName;
     document.getElementById('tSpeed').textContent = Math.round(Math.abs(best.speed) * 15) + ' km/h';
@@ -370,11 +392,9 @@ function updateTarget() {
     document.getElementById('tStatus').textContent = best.status.toUpperCase();
     document.getElementById('tStatus').style.color = best.status === 'tampered' ? 'var(--danger)' : (best.status === 'confirmed' ? 'var(--good)' : 'var(--accent)');
     
-    // Atualiza Placa
     const plateEl = document.getElementById('tPlate');
     plateEl.textContent = best.plate;
     plateEl.className = `plate-display mercosul ${best.status === 'tampered' ? 'tampered' : (best.status === 'confirmed' ? 'scanned' : '')}`;
-    document.getElementById('tProg').style.width = `${best.plateProgress * 100}%`;
   }
 }
 
@@ -383,13 +403,11 @@ function updateUI() {
     document.getElementById('tProg').style.width = `${targetVehicle.plateProgress * 100}%`;
   }
 
-  // Desenha no Zoom (Câmera PTZ Rápida)
   zCtx.fillStyle = '#000';
   zCtx.fillRect(0, 0, ZOOM.width, ZOOM.height);
   
   if (targetVehicle) {
     zCtx.save();
-    // O segredo do zoom rápido: escala baseada no tamanho do carro para preencher a tela
     const scaleX = ZOOM.width / (targetVehicle.w * 1.5);
     const scaleY = ZOOM.height / (targetVehicle.h * 2.5);
     const scale = Math.max(scaleX, scaleY);
@@ -398,7 +416,6 @@ function updateUI() {
     zCtx.scale(scale, scale);
     zCtx.translate(-targetVehicle.x, -targetVehicle.y);
     
-    // Redesenha o veículo gigante
     zCtx.fillStyle = targetVehicle.color;
     zCtx.beginPath();
     zCtx.roundRect(targetVehicle.x - targetVehicle.w/2, targetVehicle.y - targetVehicle.h/2, targetVehicle.w, targetVehicle.h, 5);
@@ -411,7 +428,6 @@ function updateUI() {
     
     zCtx.restore();
     
-    // Crosshair tático
     zCtx.strokeStyle = targetVehicle.status === 'tampered' ? 'var(--danger)' : 'rgba(0,229,255,0.6)';
     zCtx.lineWidth = 1;
     zCtx.strokeRect(ZOOM.width/2 - 40, ZOOM.height/2 - 30, 80, 60);
@@ -421,7 +437,6 @@ function updateUI() {
     zCtx.stroke();
   }
 
-  // Barras de estatísticas
   const maxStat = Math.max(stats.car, stats.moto, stats.truck, 1);
   document.getElementById('bCar').style.width = `${(stats.car/maxStat)*100}%`;
   document.getElementById('bMoto').style.width = `${(stats.moto/maxStat)*100}%`;
@@ -447,7 +462,6 @@ function updateGlobalStats() {
   document.getElementById('hDetected').textContent = `${vehicles.length} TRACKS ATIVOS`;
 }
 
-// Loop Principal
 function loop(t) {
   if (t - fpsTime > 1000) {
     currentFps = frames;
@@ -458,7 +472,6 @@ function loop(t) {
 
   document.getElementById('hClock').textContent = new Date().toLocaleTimeString('pt-BR');
 
-  // Simulação de Ciclo Dia/Noite e Sol (A cada ~20 segundos)
   envTimer++;
   if (envTimer > 1200) {
     isNight = !isNight;
@@ -468,15 +481,13 @@ function loop(t) {
   }
   if (!isNight) sunX = (sunX + 0.5) % ROAD.width;
 
-  // Desenha Asfalto
   ctx.fillStyle = '#0a0f18';
   ctx.fillRect(0, 0, ROAD.width, ROAD.height);
   
-  // Linhas da pista
   ctx.strokeStyle = '#1f2a3a';
   ctx.lineWidth = 3;
   LANES.forEach((l, i) => {
-    if (i === 1 || i === 2) { // Faixa dupla central
+    if (i === 1 || i === 2) {
       ctx.setLineDash([20, 20]);
       ctx.strokeStyle = '#ffb020';
     } else {
@@ -490,10 +501,8 @@ function loop(t) {
   });
   ctx.setLineDash([]);
 
-  // Spawn massivo (Gera carros muito rápido no começo)
   if (Math.random() < (frames < 100 ? 0.8 : 0.05)) spawnVehicle();
 
-  // Update Veículos
   for (let i = vehicles.length - 1; i >= 0; i--) {
     const v = vehicles[i];
     v.update();
@@ -507,7 +516,6 @@ function loop(t) {
   updateTarget();
   updateUI();
 
-  // Atualiza Flow Chart
   if (frames % 30 === 0) {
     flowHistory.push(vehicles.length);
     if (flowHistory.length > 25) flowHistory.shift();
@@ -515,7 +523,6 @@ function loop(t) {
     flowEl.innerHTML = flowHistory.map(v => `<div class="f-bar" style="height:${Math.min(100, v*3)}%"></div>`).join('');
   }
 
-  // Efeito Sun Glare (Reflexo do Sol)
   if (!isNight && frames % 2 === 0) {
     const grad = ctx.createRadialGradient(sunX, 0, 10, sunX, 0, 400);
     grad.addColorStop(0, 'rgba(255, 255, 200, 0.15)');
@@ -527,7 +534,6 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 
-// Inicia
 setTimeout(() => {
   for(let i=0;i<15;i++) spawnVehicle(); 
   requestAnimationFrame(loop);
