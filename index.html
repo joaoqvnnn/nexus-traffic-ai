@@ -3,417 +3,424 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NEXUS AI — Parking & Traffic Detection</title>
+<title>NEXUS TRAFFIC AI — Visão Computacional Real</title>
 <style>
 :root {
-  --bg: #000; --panel: #111; --border: #333; 
-  --green: #00ff00; --purple: #ff00ff; --text: #fff;
+  --bg: #000; --panel: rgba(10, 15, 25, 0.85); --border: #1f2a3a;
+  --accent: #00e5ff; --good: #00ff9c; --warn: #ffb020; --danger: #ff3366;
+  --text: #ccd6e6; --mono: 'Consolas', monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: Arial, sans-serif; overflow: hidden; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
 
-/* Layout baseado no print */
-.app-container { display: flex; flex-direction: column; height: 100%; position: relative; }
-.top-bar { position: absolute; top: 0; left: 0; right: 0; padding: 15px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
-.logo { font-weight: bold; font-size: 18px; text-shadow: 1px 1px 3px #000; }
-.stats { font-family: monospace; font-size: 12px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 20px; border: 1px solid #444; }
+/* Camera e Canvas ocupam a tela inteira */
+#camera-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: #000; }
+#overlay-canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-/* Canvas Principal */
-.canvas-container { flex: 1; position: relative; background: #222; overflow: hidden; cursor: crosshair; }
-canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Painéis Flutuantes */
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; backdrop-filter: blur(8px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); font-family: var(--mono); }
 
-/* Painel Flutuante (Multas) */
-.panel { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(15, 15, 15, 0.95); border: 1px solid #333; border-radius: 12px; padding: 15px; backdrop-filter: blur(10px); max-height: 40vh; display: flex; flex-direction: column; transition: transform 0.3s; }
-.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 8px; }
-.panel-title { font-size: 14px; font-weight: bold; color: #ccc; text-transform: uppercase; letter-spacing: 1px; }
-.fine-count { background: #ff0000; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
-.log-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+/* Estatísticas Top-Left */
+#stats-panel { top: 15px; left: 15px; padding: 15px; width: 280px; }
+.stat-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; border-bottom: 1px solid #ffffff11; padding-bottom: 4px; }
+.stat-row .lbl { color: #8892b0; }
+.stat-row .val { color: var(--accent); font-weight: bold; }
+.stat-row .val.good { color: var(--good); }
+.stat-row .val.danger { color: var(--danger); }
 
-/* Item de Log */
-.log-item { background: #1a1a1a; border-left: 3px solid var(--green); padding: 10px; border-radius: 4px; font-size: 12px; }
-.log-item.fine { border-left-color: #ff0000; background: #2a1111; }
-.log-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
-.log-plate { font-size: 16px; font-family: monospace; letter-spacing: 2px; color: #fff; }
-.log-desc { color: #aaa; font-size: 11px; }
-.log-fine-text { color: #ff4444; font-weight: bold; margin-top: 6px; font-size: 11px; text-transform: uppercase; }
+/* Logs Bottom-Left */
+#log-panel { bottom: 15px; left: 15px; width: 340px; max-height: 250px; display: flex; flex-direction: column; }
+.log-header { padding: 10px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: bold; color: var(--accent); letter-spacing: 1px; }
+#log-list { padding: 10px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 10px; }
+.log-item { background: #ffffff0a; padding: 6px; border-left: 2px solid var(--good); border-radius: 2px; }
+.log-item.alert { border-left-color: var(--danger); background: #ff000011; }
+.log-item .time { color: #666; font-size: 9px; float: right; }
 
-/* Alvo PTZ */
-.target-box { position: absolute; top: 60px; right: 15px; background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 8px; padding: 10px; width: 180px; display: none; }
-.target-box.active { display: block; }
-.target-zoom { width: 100%; aspect-ratio: 4/3; background: #000; border: 1px solid #333; border-radius: 4px; margin-bottom: 8px; }
-.target-info { font-family: monospace; font-size: 11px; color: var(--green); }
+/* PTZ Zoom Top-Right */
+#ptz-panel { top: 15px; right: 15px; width: 240px; padding: 10px; }
+#ptz-canvas { width: 100%; aspect-ratio: 16/9; background: #000; border: 1px solid var(--border); border-radius: 4px; margin-bottom: 8px; }
+.ptz-info { font-size: 10px; display: flex; justify-content: space-between; margin-bottom: 4px; }
+
+/* Botão Inicial */
+#start-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 15px 30px; background: var(--accent); color: #000; font-weight: bold; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; z-index: 100; box-shadow: 0 0 20px var(--accent); }
+#start-btn:hover { background: #fff; }
+#loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--accent); font-family: var(--mono); display: none; z-index: 100; }
 </style>
 </head>
 <body>
 
-<div class="app-container">
-  <div class="top-bar">
-    <div class="logo" style="color: var(--green);">📷 NEXUS CCTV // CAM 01</div>
-    <div class="stats">
-      DETECTADOS: <span id="hCount" style="color:var(--green);">0</span> | 
-      MULTAS: <span id="hFines" style="color:#ff4444;">0</span>
-    </div>
-  </div>
+<button id="start-btn">LIGAR CÂMERA E IA</button>
+<div id="loading">Carregando modelo de IA...</div>
 
-  <div class="canvas-container" id="canvasContainer">
-    <canvas id="viewCanvas"></canvas>
-    
-    <!-- Painel de Zoom PTZ -->
-    <div class="target-box" id="targetBox">
-      <div style="font-size:10px; margin-bottom:5px; color:#aaa;">PTZ ZOOM ALVO</div>
-      <canvas id="zoomCanvas" class="target-zoom" width="160" height="120"></canvas>
-      <div class="target-info">
-        ID: <span id="zId">--</span><br>
-        VEL: <span id="zSpeed" style="color:#fff;">--</span><br>
-        PLACA: <span id="zPlate" style="color:#fff;">--</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Painel Inferior de Logs -->
-  <div class="panel" style="height: 220px;">
-    <div class="panel-header">
-      <div class="panel-title">Registro de Monitoramento</div>
-      <div class="fine-count" id="totalFines">0 INFRAÇÕES</div>
-    </div>
-    <div class="log-list" id="logList">
-      <!-- Logs vão aqui -->
-    </div>
-  </div>
+<div id="camera-container">
+  <video id="video" autoplay playsinline muted style="display:none;"></video>
+  <canvas id="overlay-canvas"></canvas>
 </div>
 
+<div class="panel" id="stats-panel">
+  <div class="stat-row"><span class="lbl">DETECTADOS (TOTAL)</span><span class="val" id="s-total">0</span></div>
+  <div class="stat-row"><span class="lbl">VEÍCULOS EM MOVIMENTO</span><span class="val" id="s-moving">0</span></div>
+  <div class="stat-row"><span class="lbl">VEÍCULOS ESTACIONADOS</span><span class="val" id="s-parked">0</span></div>
+  <div class="stat-row"><span class="lbl">PLACAS IDENTIFICADAS</span><span class="val good" id="s-plates">0</span></div>
+  <div class="stat-row"><span class="lbl">INFRAÇÕES EM ANÁLISE</span><span class="val danger" id="s-alerts">0</span></div>
+  <div class="stat-row"><span class="lbl">RASTREAMENTOS PERDIDOS</span><span class="val" id="s-lost">0</span></div>
+  <div class="stat-row"><span class="lbl">QUALIDADE DA IMAGEM</span><span class="val" id="s-quality">--</span></div>
+  <div class="stat-row" style="border:none"><span class="lbl">FPS PROCESSAMENTO</span><span class="val" id="s-fps">0</span></div>
+</div>
+
+<div class="panel" id="log-panel">
+  <div class="log-header">REGISTRO DE EVENTOS</div>
+  <div id="log-list"></div>
+</div>
+
+<div class="panel" id="ptz-panel" style="display:none;">
+  <div style="font-size:10px; color:#8892b0; margin-bottom:5px;">CÂMERA PTZ (ZOOM DIGITAL)</div>
+  <canvas id="ptz-canvas" width="320" height="180"></canvas>
+  <div class="ptz-info"><span>ID:</span><span id="z-id" style="color:var(--accent);">--</span></div>
+  <div class="ptz-info"><span>CLASSE:</span><span id="z-class" style="color:var(--accent);">--</span></div>
+  <div class="ptz-info"><span>VELOCIDADE:</span><span id="z-speed" style="color:var(--warn);">--</span></div>
+  <div class="ptz-info"><span>PLACA:</span><span id="z-plate" style="color:var(--good);">--</span></div>
+</div>
+
+<!-- Bibliotecas Reais -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <script>
-const canvas = document.getElementById('viewCanvas');
+const video = document.getElementById('video');
+const canvas = document.getElementById('overlay-canvas');
 const ctx = canvas.getContext('2d');
-const zoomCanvas = document.getElementById('zoomCanvas');
-const zCtx = zoomCanvas.getContext('2d');
-const container = document.getElementById('canvasContainer');
+const ptzCanvas = document.getElementById('ptz-canvas');
+const ptzCtx = ptzCanvas.getContext('2d');
 
-let W, H;
-function resize() {
-  W = container.clientWidth;
-  H = container.clientHeight;
-  canvas.width = W;
-  canvas.height = H;
-}
-window.addEventListener('resize', resize);
-resize();
+let model = null;
+let isRunning = false;
+let tracks = [];
+let nextTrackId = 1;
+let lostTracksCount = 0;
+let platesReadCount = 0;
 
-// Cores baseadas no print do usuário
-const COLORS = ['#ffffff', '#000000', '#888888', '#cc0000', '#0000cc', '#333333'];
-const PARKING_SPOTS = [];
-const VEHICLES = [];
-let targetVehicle = null;
+// Elementos da UI
+const startBtn = document.getElementById('start-btn');
+const loading = document.getElementById('loading');
+const uiTotal = document.getElementById('s-total');
+const uiMoving = document.getElementById('s-moving');
+const uiParked = document.getElementById('s-parked');
+const uiPlates = document.getElementById('s-plates');
+const uiAlerts = document.getElementById('s-alerts');
+const uiLost = document.getElementById('s-lost');
+const uiQuality = document.getElementById('s-quality');
+const uiFps = document.getElementById('s-fps');
+const logList = document.getElementById('log-list');
+const ptzPanel = document.getElementById('ptz-panel');
 
-// Configurar áreas de estacionamento e pista
-function initParking() {
-  // Criar vagas na parte de cima (Parked)
-  const cols = 8, rows = 3;
-  const startX = 50, startY = 50;
-  const w = 40, h = 80, gap = 15;
+const VEHICLE_CLASSES = ['car', 'truck', 'bus', 'motorcycle'];
+
+// 1. Inicialização
+async function init() {
+  startBtn.style.display = 'none';
+  loading.style.display = 'block';
   
-  for(let r=0; r<rows; r++) {
-    for(let c=0; c<cols; c++) {
-      PARKING_SPOTS.push({
-        x: startX + c*(w+gap),
-        y: startY + r*(h+gap),
-        w: w, h: h,
-        occupied: false
+  try {
+    // Inicia a Webcam
+    const stream = await navigator.mediaDevices.getUserMedia({ 
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } 
+    });
+    video.srcObject = stream;
+    
+    await new Promise((resolve) => {
+      video.onloadedmetadata = () => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        resolve();
+      };
+    });
+
+    loading.innerText = "Carregando IA (TensorFlow COCO-SSD)...";
+    
+    // Carrega o Modelo de Detecção
+    model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+    
+    loading.style.display = 'none';
+    isRunning = true;
+    detectLoop();
+    setInterval(updateStatsUI, 500); // Atualiza UI a cada 500ms
+    addLog("Sistema iniciado. Monitorando fluxo veicular.");
+    
+  } catch (err) {
+    loading.innerText = "Erro ao acessar câmera ou IA.";
+    console.error(err);
+    addLog("ERRO: Permissão de câmera negada.");
+  }
+}
+
+// 2. Loop Principal de Detecção
+async function detectLoop() {
+  if (!isRunning) return;
+
+  const startTime = performance.now();
+
+  // IA detecta objetos no frame atual
+  const predictions = await model.detect(video);
+  
+  // Filtra apenas veículos
+  const vehicles = predictions.filter(p => VEHICLE_CLASSES.includes(p.class));
+
+  // Atualiza o Rastreador
+  updateTracks(vehicles);
+
+  // Renderiza o vídeo + caixas no Canvas
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  
+  let movingCount = 0;
+  let parkedCount = 0;
+  let alertCount = 0;
+  let targetForZoom = null;
+  let minCenterDist = Infinity;
+  const centerX = canvas.width / 2;
+
+  // Desenha os rastreamentos
+  tracks.forEach(track => {
+    const [x, y, w, h] = track.bbox;
+    const centerXTrack = x + w/2;
+    
+    // Define Status (Movimento vs Estacionado)
+    if (track.speed > 15) { // Limite de pixels/seg
+      movingCount++;
+      if (track.speed > 60) alertCount++; // Alerta de velocidade estimada
+    } else {
+      parkedCount++;
+    }
+
+    // Define cor da caixa
+    let color = track.status === 'moving' ? '#ff00ff' : '#00ff00'; // Roxo p/ mov, Verde p/ parked
+    if (track.speed > 60) color = '#ff3366'; // Vermelho p/ alerta
+
+    // Desenha Bounding Box
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+
+    // Fundo da etiqueta
+    const label = `${track.class.toUpperCase()} #${track.id}`;
+    ctx.font = 'bold 12px monospace';
+    const textWidth = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(x, y - 20, textWidth + 10, 20);
+    
+    // Texto da etiqueta
+    ctx.fillStyle = color;
+    ctx.fillText(label, x + 5, y - 6);
+
+    // Dados adicionais na etiqueta
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`${(track.score*100).toFixed(0)}% | ${Math.round(track.speed)}px/s`, x, y + h + 15);
+
+    // Seleciona o veículo mais central para o Zoom PTZ
+    const dist = Math.abs(centerXTrack - centerX);
+    if (dist < minCenterDist && track.status === 'moving') {
+      minCenterDist = dist;
+      targetForZoom = track;
+    }
+  });
+
+  // Atualiza Zoom PTZ
+  if (targetForZoom) {
+    updatePTZ(targetForZoom);
+  } else {
+    ptzPanel.style.display = 'none';
+  }
+
+  // Calcula FPS
+  const endTime = performance.now();
+  const fps = Math.round(1000 / (endTime - startTime));
+  uiFps.innerText = fps;
+
+  // Atualiza estatísticas globais (variáveis para a UI)
+  window._stats = { movingCount, parkedCount, alertCount };
+
+  requestAnimationFrame(detectLoop);
+}
+
+// 3. Rastreador Multiobjeto (IoU Tracker)
+function updateTracks(detections) {
+  const usedDetections = new Set();
+
+  // Atualiza tracks existentes
+  tracks.forEach(track => {
+    let bestIoU = 0;
+    let bestDetIdx = -1;
+
+    detections.forEach((det, idx) => {
+      if (usedDetections.has(idx)) return;
+      const iou = calculateIoU(track.bbox, det.bbox);
+      if (iou > bestIoU) {
+        bestIoU = iou;
+        bestDetIdx = idx;
+      }
+    });
+
+    if (bestIoU > 0.3) { // Se sobrepõe o suficiente, é o mesmo veículo
+      const det = detections[bestDetIdx];
+      const oldCenter = [track.bbox[0] + track.bbox[2]/2, track.bbox[1] + track.bbox[3]/2];
+      const newCenter = [det.bbox[0] + det.bbox[2]/2, det.bbox[1] + det.bbox[3]/2];
+      
+      // Distância percorrida
+      const dist = Math.sqrt(Math.pow(newCenter[0] - oldCenter[0], 2) + Math.pow(newCenter[1] - oldCenter[1], 2));
+      
+      // Suavização da velocidade (Média móvel)
+      track.speed = track.speed * 0.8 + (dist * 30) * 0.2; // 30x para estimar por segundo
+      
+      track.bbox = det.bbox;
+      track.score = det.score;
+      track.lastSeen = Date.now();
+      usedDetections.add(bestDetIdx);
+
+      // Tenta ler a placa se estiver perto, com alta confiança e ainda não lida
+      if (!track.plate && track.score > 0.7 && track.bbox[2] > 100) {
+        attemptOCR(track);
+      }
+    }
+  });
+
+  // Cria novos tracks para detecções não associadas
+  detections.forEach((det, idx) => {
+    if (!usedDetections.has(idx)) {
+      tracks.push({
+        id: nextTrackId++,
+        bbox: det.bbox,
+        class: det.class,
+        score: det.score,
+        lastSeen: Date.now(),
+        speed: 0,
+        plate: null,
+        status: 'moving',
+        ocrAttempted: false
       });
     }
-  }
-  
-  // Preencher vagas aleatoriamente
-  PARKING_SPOTS.forEach(spot => {
-    if (Math.random() > 0.3) {
-      spot.occupied = true;
-      createVehicle(spot.x + spot.w/2, spot.y + spot.h/2, 'PARKED');
-    }
   });
+
+  // Remove tracks perdidos (não vistos há mais de 2 segundos)
+  const initialCount = tracks.length;
+  tracks = tracks.filter(t => Date.now() - t.lastSeen < 2000);
+  
+  const lost = initialCount - tracks.length;
+  if (lost > 0) lostTracksCount += lost;
 }
-initParking();
 
-// Classe do Veículo
-class Vehicle {
-  constructor(x, y, state) {
-    this.x = x;
-    this.y = y;
-    this.state = state; // 'PARKED' ou 'DRIVING'
-    this.w = 30 + Math.random()*10;
-    this.h = 60 + Math.random()*20;
-    this.color = COLORS[Math.floor(Math.random()*COLORS.length)];
-    this.speed = 0;
-    this.dir = 1; // 1 = direita, -1 = esquerda
-    this.id = `ID-${Math.floor(Math.random()*9000+1000)}`;
-    this.plate = this.generatePlate();
-    this.hasFine = false;
-    this.fineReason = '';
-    this.confidence = 0;
-    this.isTarget = false;
+function calculateIoU(boxA, boxB) {
+  const [ax, ay, aw, ah] = boxA;
+  const [bx, by, bw, bh] = boxB;
+  const x1 = Math.max(ax, bx);
+  const y1 = Math.max(ay, by);
+  const x2 = Math.min(ax + aw, bx + bw);
+  const y2 = Math.min(ay + ah, by + bh);
+  const interArea = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const boxAArea = aw * ah;
+  const boxBArea = bw * bh;
+  return interArea / (boxAArea + boxBArea - interArea);
+}
+
+// 4. OCR de Placas (Tesseract)
+async function attemptOCR(track) {
+  track.ocrAttempted = true;
+  
+  // Cria um canvas temporário para recortar a placa
+  const tmpCanvas = document.createElement('canvas');
+  tmpCanvas.width = track.bbox[2];
+  tmpCanvas.height = track.bbox[3];
+  const tmpCtx = tmpCanvas.getContext('2d');
+  
+  // Desenha apenas o veículo
+  tmpCtx.drawImage(video, track.bbox[0], track.bbox[1], track.bbox[2], track.bbox[3], 0, 0, tmpCanvas.width, tmpCanvas.height);
+
+  try {
+    // Roda o OCR real no navegador
+    const { data: { text } } = await Tesseract.recognize(tmpCanvas, 'eng', {
+      // Tesseract precisa de letras e números
+      tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+    });
     
-    if (state === 'DRIVING') {
-      // Se for dirigindo, nasce de um lado da tela
-      this.x = Math.random() > 0.5 ? -100 : W + 100;
-      this.dir = this.x < 0 ? 1 : -1;
-      // Ajusta o Y para a rua (parte inferior)
-      this.y = H - 150 + Math.random() * 50;
-      this.speed = 2 + Math.random() * 3;
-      
-      // Chance de estar acima do limite (para multa)
-      this.isSpeeder = Math.random() < 0.4;
-      if (this.isSpeeder) this.speed *= 2.5;
+    // Limpa o texto (remove espaços e caracteres estranhos)
+    const cleanText = text.replace(/[^A-Z0-9]/g, '');
+    
+    // Validação simples de tamanho de placa (ex: 7 caracteres)
+    if (cleanText.length >= 5 && cleanText.length <= 8) {
+      track.plate = cleanText;
+      platesReadCount++;
+      addLog(`Placa Detectada: ${cleanText}`, false);
     }
-  }
-
-  generatePlate() {
-    const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const N = '0123456789';
-    return `${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${N[Math.floor(Math.random()*10)]}`;
-  }
-
-  update() {
-    if (this.state === 'DRIVING') {
-      this.x += this.speed * this.dir;
-      
-      // Se saiu da tela, remove
-      if ((this.dir === 1 && this.x > W + 100) || (this.dir === -1 && this.x < -100)) {
-        this.dead = true;
-        if (targetVehicle === this) targetVehicle = null;
-      }
-
-      // Se o carro passar pela área central da tela e ainda não teve a placa lida
-      if (!this.scanned && ((this.dir === 1 && this.x > W/2 - 50) || (this.dir === -1 && this.x < W/2 + 50))) {
-        this.scanned = true;
-        this.confidence = 0.85 + Math.random() * 0.14;
-        
-        // Verifica Multas
-        if (this.isSpeeder) {
-          this.hasFine = true;
-          this.fineReason = 'Excesso de Velocidade (> 60km/h)';
-          addLog(this);
-        } else if (Math.random() < 0.1) {
-          this.hasFine = true;
-          this.fineReason = 'Placa Adulterada (Art. 230)';
-          addLog(this);
-        } else {
-          addLog(this);
-        }
-      }
-    }
-  }
-
-  draw() {
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    if (this.dir === -1) ctx.rotate(Math.PI); // Inverte se estiver voltando
-
-    // Desenho do Carro Realista (Visão Superior)
-    // Sombra
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.roundRect(-this.w/2 + 2, -this.h/2 + 4, this.w, this.h, 5);
-    ctx.fill();
-
-    // Corpo
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.roundRect(-this.w/2, -this.h/2, this.w, this.h, 6);
-    ctx.fill();
-
-    // Teto (Vidro)
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.beginPath();
-    ctx.roundRect(-this.w/2 + 4, -this.h/2 + 15, this.w - 8, this.h - 30, 4);
-    ctx.fill();
-    
-    // Para-brisa dianteiro
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.moveTo(-this.w/2 + 4, -this.h/2 + 10);
-    ctx.lineTo(this.w/2 - 4, -this.h/2 + 10);
-    ctx.lineTo(this.w/2 - 6, -this.h/2 + 20);
-    ctx.lineTo(-this.w/2 + 6, -this.h/2 + 20);
-    ctx.fill();
-    
-    // Faróis
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-this.w/2 + 2, -this.h/2, 6, 4);
-    ctx.fillRect(this.w/2 - 8, -this.h/2, 6, 4);
-    
-    // Lanternas
-    ctx.fillStyle = '#ff0000';
-    ctx.fillRect(-this.w/2 + 2, this.h/2 - 4, 6, 4);
-    ctx.fillRect(this.w/2 - 8, this.h/2 - 4, 6, 4);
-
-    ctx.restore();
-  }
-
-  drawBoundingBox() {
-    // Cores idênticas ao print: Verde para Parked, Roxo para Driving
-    const isParked = this.state === 'PARKED';
-    const boxColor = this.hasFine ? '#ff0000' : (isParked ? '#00ff00' : '#ff00ff');
-    const label = `${isParked ? 'Car (Parked)' : 'Car (Driving)'}`;
-    
-    ctx.strokeStyle = boxColor;
-    ctx.lineWidth = this.isTarget ? 3 : 1.5;
-    
-    const bx = this.x - this.w/2 - 2;
-    const by = this.y - this.h/2 - 2;
-    const bw = this.w + 4;
-    const bh = this.h + 4;
-    
-    ctx.strokeRect(bx, by, bw, bh);
-
-    // Fundo da etiqueta preto
-    ctx.fillStyle = '#000';
-    ctx.font = 'bold 10px Arial';
-    const textWidth = ctx.measureText(label).width;
-    
-    // Só desenha a etiqueta se for Driving ou Alvo (para não poluir os Parked)
-    if (!isParked || this.isTarget) {
-      ctx.fillRect(bx, by - 16, textWidth + 8, 14);
-      // Texto da etiqueta (Verde ou Roxo)
-      ctx.fillStyle = boxColor;
-      ctx.fillText(label, bx + 4, by - 5);
-      
-      if (this.hasFine) {
-        ctx.fillStyle = '#ff0000';
-        ctx.fillText('! FINE', bx + textWidth + 12, by - 5);
-      }
-    }
+  } catch (e) {
+    console.log("Falha no OCR", e);
   }
 }
 
-function createVehicle(x, y, state) {
-  VEHICLES.push(new Vehicle(x, y, state));
+// 5. Zoom PTZ (Recorte Digital)
+function updatePTZ(track) {
+  ptzPanel.style.display = 'block';
+  document.getElementById('z-id').innerText = `#${track.id}`;
+  document.getElementById('z-class').innerText = track.class.toUpperCase();
+  document.getElementById('z-speed').innerText = `${Math.round(track.speed)} px/s`;
+  document.getElementById('z-plate').innerText = track.plate || 'Lendo...';
+
+  const [x, y, w, h] = track.bbox;
+  const padding = 50; // Margem ao redor do carro
+  
+  const sx = Math.max(0, x - padding);
+  const sy = Math.max(0, y - padding);
+  const sw = Math.min(canvas.width - sx, w + padding*2);
+  const sh = Math.min(canvas.height - sy, h + padding*2);
+
+  // Desenha o recorte ampliado no painel PTZ
+  ptzCtx.drawImage(video, sx, sy, sw, sh, 0, 0, ptzCanvas.width, ptzCanvas.height);
+  
+  // Mira tática
+  ptzCtx.strokeStyle = 'rgba(0, 229, 255, 0.8)';
+  ptzCtx.lineWidth = 1;
+  ptzCtx.strokeRect(ptzCanvas.width/4, ptzCanvas.height/4, ptzCanvas.width/2, ptzCanvas.height/2);
 }
 
-function addLog(v) {
-  const list = document.getElementById('logList');
+// 6. Utilidades (UI e Qualidade de Imagem)
+function updateStatsUI() {
+  if (!isRunning) return;
+  
+  uiTotal.innerText = nextTrackId - 1;
+  uiMoving.innerText = window._stats.movingCount;
+  uiParked.innerText = window._stats.parkedCount;
+  uiPlates.innerText = platesReadCount;
+  uiAlerts.innerText = window._stats.alertCount;
+  uiLost.innerText = lostTracksCount;
+
+  // Calcula Qualidade (Variância do Laplaciano simplificada via bordas)
+  // Cria um canvas minúsculo para medir a "nitidez" do frame
+  const qCanvas = document.createElement('canvas');
+  qCanvas.width = 100; qCanvas.height = 100;
+  const qCtx = qCanvas.getContext('2d');
+  qCtx.drawImage(video, 0, 0, 100, 100);
+  const imgData = qCtx.getImageData(0, 0, 100, 100).data;
+  
+  let edges = 0;
+  for (let i = 0; i < imgData.length - 4; i += 4) {
+    const diff = Math.abs(imgData[i] - imgData[i+4]); // Diferença de vermelho
+    if (diff > 20) edges++;
+  }
+  const qualityPct = Math.min(100, Math.round((edges / 2500) * 100));
+  uiQuality.innerText = `${qualityPct}%`;
+  uiQuality.style.color = qualityPct > 50 ? 'var(--good)' : 'var(--warn)';
+}
+
+function addLog(text, isAlert = false) {
   const div = document.createElement('div');
-  div.className = `log-item ${v.hasFine ? 'fine' : ''}`;
-  
-  let fineHtml = v.hasFine ? `<div class="log-fine-text">🚨 ${v.fineReason}</div>` : '';
-
-  div.innerHTML = `
-    <div class="log-header">
-      <span class="log-plate">${v.plate}</span>
-      <span style="color:#666;">${new Date().toLocaleTimeString('pt-BR')}</span>
-    </div>
-    <div class="log-desc">Status: ${v.state === 'DRIVING' ? 'Em Movimento' : 'Estacionado'} | Confiança: ${(v.confidence*100).toFixed(1)}%</div>
-    ${fineHtml}
-  `;
-  
-  if (v.hasFine) {
-    list.prepend(div);
-    const totalFines = document.querySelectorAll('.log-item.fine').length;
-    document.getElementById('hFines').textContent = totalFines;
-    document.getElementById('totalFines').textContent = `${totalFines} INFRAÇÕES`;
-  } else {
-    list.appendChild(div);
-  }
-  
-  if (list.children.length > 20) list.removeChild(list.firstChild);
+  div.className = `log-item ${isAlert ? 'alert' : ''}`;
+  const time = new Date().toLocaleTimeString('pt-BR');
+  div.innerHTML = `<span class="time">${time}</span> ${text}`;
+  logList.prepend(div);
+  if (logList.children.length > 30) logList.removeChild(logList.lastChild);
 }
 
-// Loop Principal
-function loop() {
-  // Fundo simulando asfalto (Google Maps style)
-  ctx.fillStyle = '#444';
-  ctx.fillRect(0, 0, W, H);
-  
-  // Desenhar linhas de estacionamento
-  ctx.strokeStyle = '#aaa';
-  ctx.lineWidth = 2;
-  PARKING_SPOTS.forEach(s => {
-    ctx.strokeRect(s.x, s.y, s.w, s.h);
-  });
-  
-  // Desenhar a rua na parte de baixo
-  ctx.fillStyle = '#333';
-  ctx.fillRect(0, H - 180, W, 180);
-  ctx.strokeStyle = '#fff';
-  ctx.setLineDash([20, 20]);
-  ctx.beginPath();
-  ctx.moveTo(0, H - 90);
-  ctx.lineTo(W, H - 90);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Spawnar carros em movimento aleatoriamente
-  if (Math.random() < 0.03 && VEHICLES.filter(v => v.state === 'DRIVING').length < 8) {
-    createVehicle(0, 0, 'DRIVING');
-  }
-
-  // Atualiza e desenha todos os veículos
-  for (let i = VEHICLES.length - 1; i >= 0; i--) {
-    const v = VEHICLES[i];
-    v.update();
-    v.draw();
-  }
-
-  // Desenha as bounding boxes por cima de tudo
-  VEHICLES.forEach(v => v.drawBoundingBox());
-
-  // Lógica de Seleção de Alvo (PTZ)
-  let closest = null;
-  let minDist = Infinity;
-  const centerX = W / 2;
-  
-  VEHICLES.forEach(v => {
-    if (v.state === 'DRIVING' && !v.dead) {
-      const dist = Math.abs(v.x - centerX);
-      if (dist < minDist) { minDist = dist; closest = v; }
-    }
-  });
-
-  if (closest !== targetVehicle) {
-    if (targetVehicle) targetVehicle.isTarget = false;
-    targetVehicle = closest;
-    if (targetVehicle) targetVehicle.isTarget = true;
-  }
-
-  // Atualiza Painel PTZ
-  const targetBox = document.getElementById('targetBox');
-  if (targetVehicle) {
-    targetBox.classList.add('active');
-    document.getElementById('zId').textContent = targetVehicle.id;
-    document.getElementById('zSpeed').textContent = targetVehicle.isSpeeder ? '85 km/h' : '45 km/h';
-    document.getElementById('zPlate').textContent = targetVehicle.plate;
-    
-    // Renderiza o Zoom
-    zCtx.fillStyle = '#000';
-    zCtx.fillRect(0, 0, zoomCanvas.width, zoomCanvas.height);
-    zCtx.save();
-    const scale = Math.max(zoomCanvas.width / targetVehicle.w, zoomCanvas.height / targetVehicle.h) * 1.5;
-    zCtx.translate(zoomCanvas.width/2, zoomCanvas.height/2);
-    zCtx.scale(scale, scale);
-    zCtx.translate(-targetVehicle.x, -targetVehicle.y);
-    
-    // Desenha o carro no zoom (simulando a câmera focando)
-    zCtx.fillStyle = targetVehicle.color;
-    zCtx.beginPath();
-    zCtx.roundRect(targetVehicle.x - targetVehicle.w/2, targetVehicle.y - targetVehicle.h/2, targetVehicle.w, targetVehicle.h, 6);
-    zCtx.fill();
-    zCtx.fillStyle = '#111';
-    zCtx.fillRect(targetVehicle.x - targetVehicle.w/2 + 4, targetVehicle.y - targetVehicle.h/2 + 15, targetVehicle.w - 8, targetVehicle.h - 30);
-    zCtx.restore();
-    
-    // Crosshair
-    zCtx.strokeStyle = '#00ff00';
-    zCtx.lineWidth = 1;
-    zCtx.strokeRect(zoomCanvas.width/2 - 30, zoomCanvas.height/2 - 50, 60, 100);
-  } else {
-    targetBox.classList.remove('active');
-  }
-
-  document.getElementById('hCount').textContent = VEHICLES.length;
-
-  requestAnimationFrame(loop);
-}
-
-// Inicia
-requestAnimationFrame(loop);
+startBtn.addEventListener('click', init);
 </script>
 </body>
 </html>
