@@ -3,510 +3,417 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NEXUS TRAFFIC AI — Central de Monitoramento e Multas</title>
+<title>NEXUS AI — Parking & Traffic Detection</title>
 <style>
 :root {
-  --bg: #05070a; --panel: #0d131f; --bg-2: #080c14;
-  --border: #1a2436; --accent: #00e5ff; --accent-dim: #005f6b;
-  --good: #00ff9c; --warn: #ffb020; --danger: #ff2a2a;
-  --text: #cbd5e1; --text-dim: #64748b; --mono: 'Courier New', monospace;
+  --bg: #000; --panel: #111; --border: #333; 
+  --green: #00ff00; --purple: #ff00ff; --text: #fff;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; font-size: 13px; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: Arial, sans-serif; overflow: hidden; }
 
-/* LAYOUT DESKTOP */
-body { display: grid; grid-template-rows: 50px 1fr; gap: 8px; padding: 8px; height: 100vh; overflow: hidden; }
-.header { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; padding: 0 16px; gap: 20px; }
-.logo { font-family: var(--mono); font-weight: bold; color: var(--accent); letter-spacing: 2px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
-.dot { width: 10px; height: 10px; background: var(--good); border-radius: 50%; box-shadow: 0 0 10px var(--good); animation: pulse 1s infinite; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
-.spacer { flex: 1; }
-.stat-mini { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
-.stat-mini span { color: var(--accent); font-weight: bold; }
+/* Layout baseado no print */
+.app-container { display: flex; flex-direction: column; height: 100%; position: relative; }
+.top-bar { position: absolute; top: 0; left: 0; right: 0; padding: 15px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+.logo { font-weight: bold; font-size: 18px; text-shadow: 1px 1px 3px #000; }
+.stats { font-family: monospace; font-size: 12px; background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 20px; border: 1px solid #444; }
 
-.main { display: grid; grid-template-columns: 1fr 380px; gap: 8px; min-height: 0; }
-.viewport { position: relative; background: #000; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
-canvas#roadCanvas { width: 100%; height: 100%; object-fit: cover; }
-.hud-corner { position: absolute; font-family: var(--mono); font-size: 11px; color: var(--accent); opacity: 0.8; pointer-events: none; text-shadow: 0 0 5px #000; }
-.tl { top: 10px; left: 10px; } .tr { top: 10px; right: 10px; text-align: right; }
-.bl { bottom: 10px; left: 10px; } .br { bottom: 10px; right: 10px; }
+/* Canvas Principal */
+.canvas-container { flex: 1; position: relative; background: #222; overflow: hidden; cursor: crosshair; }
+canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; }
-.card-title { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 6px; display: flex; justify-content: space-between; }
+/* Painel Flutuante (Multas) */
+.panel { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(15, 15, 15, 0.95); border: 1px solid #333; border-radius: 12px; padding: 15px; backdrop-filter: blur(10px); max-height: 40vh; display: flex; flex-direction: column; transition: transform 0.3s; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+.panel-title { font-size: 14px; font-weight: bold; color: #ccc; text-transform: uppercase; letter-spacing: 1px; }
+.fine-count { background: #ff0000; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
+.log-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
 
-/* ZOOM PTZ */
-.target-body { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
-.zoom-wrap { background: #000; border: 1px solid var(--border); border-radius: 4px; aspect-ratio: 4/3; overflow: hidden; position: relative; }
-#zoomCanvas { width: 100%; height: 100%; display: block; }
-.target-info { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11px; }
-.row { display: flex; justify-content: space-between; background: var(--bg-2); padding: 4px 8px; border-radius: 3px; border-left: 2px solid var(--accent-dim); }
-.row .v { color: var(--accent); font-weight: bold; }
-.row .v.danger { color: var(--danger); }
-.row .v.warn { color: var(--warn); }
+/* Item de Log */
+.log-item { background: #1a1a1a; border-left: 3px solid var(--green); padding: 10px; border-radius: 4px; font-size: 12px; }
+.log-item.fine { border-left-color: #ff0000; background: #2a1111; }
+.log-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
+.log-plate { font-size: 16px; font-family: monospace; letter-spacing: 2px; color: #fff; }
+.log-desc { color: #aaa; font-size: 11px; }
+.log-fine-text { color: #ff4444; font-weight: bold; margin-top: 6px; font-size: 11px; text-transform: uppercase; }
 
-.plate-display { background: linear-gradient(135deg, #e2e8f0, #cbd5e1); color: #0f172a; font-family: var(--mono); font-weight: 900; font-size: 24px; letter-spacing: 4px; padding: 10px; text-align: center; border-radius: 4px; margin-top: 10px; border: 2px solid #475569; }
-.plate-display.mercosul { border-top: 6px solid #1d4ed8; }
-.plate-display.scanned { border-color: var(--good); box-shadow: 0 0 15px rgba(0,255,156,0.3); }
-.plate-display.tampered { border-color: var(--danger); box-shadow: 0 0 15px rgba(255,42,42,0.5); }
-.progress { height: 4px; background: var(--bg-2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
-.progress .fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.1s; }
-
-/* MULTAS E LOGS */
-.log-list { flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
-.log-item { display: flex; flex-direction: column; background: var(--bg-2); padding: 8px; border-radius: 4px; border-left: 3px solid var(--good); }
-.log-item.tampered { border-left-color: var(--danger); background: rgba(255,42,42,0.05); }
-.log-item .header-log { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px; }
-.log-item .header-log .p { color: #fff; font-size: 14px; letter-spacing: 1px; }
-.log-item .header-log .t { color: var(--text-dim); font-size: 10px; }
-.log-item .body-log { display: flex; justify-content: space-between; color: var(--text-dim); }
-.log-item .fine-text { color: var(--danger); font-weight: bold; font-size: 10px; margin-top: 4px; text-transform: uppercase; }
-.log-item.tampered .fine-text { animation: blink 1s infinite; }
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
-
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.stat-box { background: var(--bg-2); padding: 8px; text-align: center; border-radius: 4px; border: 1px solid var(--border); }
-.stat-box .n { font-family: var(--mono); font-size: 20px; font-weight: bold; color: var(--accent); }
-.stat-box .l { font-size: 9px; color: var(--text-dim); text-transform: uppercase; margin-top: 2px; }
-.stat-box.danger .n { color: var(--danger); }
-
-/* MOBILE */
-@media (max-width: 900px) {
-  body { display: flex; flex-direction: column; height: auto; overflow-y: auto; padding: 6px; }
-  .header { flex-wrap: wrap; padding: 10px; gap: 10px; justify-content: center; }
-  .header .spacer { display: none; }
-  .main { display: flex; flex-direction: column; height: auto; }
-  .viewport { height: 45vh; min-height: 250px; }
-  .side { height: auto; }
-  .target-body { grid-template-columns: 120px 1fr; }
-  .log-list { max-height: 250px; }
-}
+/* Alvo PTZ */
+.target-box { position: absolute; top: 60px; right: 15px; background: rgba(0,0,0,0.85); border: 1px solid #444; border-radius: 8px; padding: 10px; width: 180px; display: none; }
+.target-box.active { display: block; }
+.target-zoom { width: 100%; aspect-ratio: 4/3; background: #000; border: 1px solid #333; border-radius: 4px; margin-bottom: 8px; }
+.target-info { font-family: monospace; font-size: 11px; color: var(--green); }
 </style>
 </head>
 <body>
 
-<header class="header">
-  <div class="logo"><div class="dot"></div>NEXUS TRAFFIC AI</div>
-  <div class="stat-mini">STATUS <span style="color:var(--good)">ONLINE</span></div>
-  <div class="stat-mini">FPS <span id="hFps">60</span></div>
-  <div class="stat-mini">VEÍCULOS <span id="hTracks">0</span></div>
-  <div class="spacer"></div>
-  <div class="stat-mini">MODO: <span id="hEnv" style="color:var(--warn)">☀️ DIA</span></div>
-  <div class="stat-mini" id="hClock">00:00:00</div>
-</header>
+<div class="app-container">
+  <div class="top-bar">
+    <div class="logo" style="color: var(--green);">📷 NEXUS CCTV // CAM 01</div>
+    <div class="stats">
+      DETECTADOS: <span id="hCount" style="color:var(--green);">0</span> | 
+      MULTAS: <span id="hFines" style="color:#ff4444;">0</span>
+    </div>
+  </div>
 
-<main class="main">
-  <section class="viewport">
-    <canvas id="roadCanvas" width="1280" height="720"></canvas>
+  <div class="canvas-container" id="canvasContainer">
+    <canvas id="viewCanvas"></canvas>
     
-    <div class="hud-corner tl">CAM-01 // AV. PAULISTA, 1500</div>
-    <div class="hud-corner tr" id="hAction">MONITORANDO...</div>
-    <div class="hud-corner bl" style="color:var(--good)">🟢 SINAL ABERTO</div>
-    <div class="hud-corner br">NEXUS v4.0 // ALPR + MULTAS</div>
-  </section>
-
-  <aside class="side">
-    <div class="card">
-      <div class="card-title">Alvo Prioritário <span id="tStatus" style="color:var(--warn)">ESCANEANDO</span></div>
-      <div class="target-body">
-        <div class="zoom-wrap"><canvas id="zoomCanvas" width="180" height="135"></canvas></div>
-        <div class="target-info">
-          <div class="row"><span>ID</span><span class="v" id="tId">---</span></div>
-          <div class="row"><span>VELOCIDADE</span><span class="v" id="tSpeed">--- km/h</span></div>
-          <div class="row"><span>MARCA/COR</span><span class="v" id="tColor">---</span></div>
-          <div class="row"><span>CATEGORIA</span><span class="v" id="tType">---</span></div>
-        </div>
-      </div>
-      <div class="plate-display mercosul" id="tPlate">ABC1D23</div>
-      <div class="progress"><div class="fill" id="tProg"></div></div>
-    </div>
-
-    <div class="card" style="flex:0 0 auto;">
-      <div class="card-title">Resumo Operacional</div>
-      <div class="stats-grid">
-        <div class="stat-box"><div class="n" id="sTotal">0</div><div class="l">Lidos</div></div>
-        <div class="stat-box danger"><div class="n" id="sFines">0</div><div class="l">Multas Geradas</div></div>
+    <!-- Painel de Zoom PTZ -->
+    <div class="target-box" id="targetBox">
+      <div style="font-size:10px; margin-bottom:5px; color:#aaa;">PTZ ZOOM ALVO</div>
+      <canvas id="zoomCanvas" class="target-zoom" width="160" height="120"></canvas>
+      <div class="target-info">
+        ID: <span id="zId">--</span><br>
+        VEL: <span id="zSpeed" style="color:#fff;">--</span><br>
+        PLACA: <span id="zPlate" style="color:#fff;">--</span>
       </div>
     </div>
+  </div>
 
-    <div class="card" style="flex:1; min-height:0;">
-      <div class="card-title" style="color:var(--danger);">🚨 Registro de Infrações</div>
-      <div class="log-list" id="logList">
-        <div style="color:var(--text-dim); text-align:center; padding:20px; font-style:italic;">Aguardando infrações...</div>
-      </div>
+  <!-- Painel Inferior de Logs -->
+  <div class="panel" style="height: 220px;">
+    <div class="panel-header">
+      <div class="panel-title">Registro de Monitoramento</div>
+      <div class="fine-count" id="totalFines">0 INFRAÇÕES</div>
     </div>
-  </aside>
-</main>
+    <div class="log-list" id="logList">
+      <!-- Logs vão aqui -->
+    </div>
+  </div>
+</div>
 
 <script>
-const ROAD = document.getElementById('roadCanvas');
-const ctx = ROAD.getContext('2d');
-const ZOOM = document.getElementById('zoomCanvas');
-const zCtx = ZOOM.getContext('2d');
+const canvas = document.getElementById('viewCanvas');
+const ctx = canvas.getContext('2d');
+const zoomCanvas = document.getElementById('zoomCanvas');
+const zCtx = zoomCanvas.getContext('2d');
+const container = document.getElementById('canvasContainer');
 
-const BRANDS = ['Fiat', 'VW', 'Chevrolet', 'Toyota', 'Honda', 'Ford', 'Hyundai', 'Jeep'];
-const MODELS = ['Uno', 'Gol', 'Onix', 'Corolla', 'Civic', 'Ka', 'HB20', 'Renegade', 'Strada'];
-const COLORS = [
-  { hex: '#f8f9fa', name: 'BRANCO' }, { hex: '#1a1a1a', name: 'PRETO' },
-  { hex: '#ced4da', name: 'PRATA' }, { hex: '#c92a2a', name: 'VERMELHO' },
-  { hex: '#1864ab', name: 'AZUL' }, { hex: '#495057', name: 'CINZA' }
-];
-
-const LANES = [
-  { y: 180, dir: 1 }, // Faixa Direita
-  { y: 380, dir: 1 }, // Faixa Central
-  { y: 580, dir: -1 } // Faixa Esquerda (Mão Contrária)
-];
-
-let vehicles = [];
-let targetVehicle = null;
-let stats = { total: 0, fines: 0 };
-let frames = 0, fpsTime = 0, currentFps = 60;
-let lightState = 'GREEN'; // GREEN, YELLOW, RED
-let lightTimer = 0;
-const SPEED_LIMIT = 60; // km/h
-
-// Gera Placa Mercosul
-function generatePlate() {
-  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const N = '0123456789';
-  return `${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${N[Math.floor(Math.random()*10)]}`;
+let W, H;
+function resize() {
+  W = container.clientWidth;
+  H = container.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
 }
+window.addEventListener('resize', resize);
+resize();
 
-// Classe do Veículo (Visual Realista)
+// Cores baseadas no print do usuário
+const COLORS = ['#ffffff', '#000000', '#888888', '#cc0000', '#0000cc', '#333333'];
+const PARKING_SPOTS = [];
+const VEHICLES = [];
+let targetVehicle = null;
+
+// Configurar áreas de estacionamento e pista
+function initParking() {
+  // Criar vagas na parte de cima (Parked)
+  const cols = 8, rows = 3;
+  const startX = 50, startY = 50;
+  const w = 40, h = 80, gap = 15;
+  
+  for(let r=0; r<rows; r++) {
+    for(let c=0; c<cols; c++) {
+      PARKING_SPOTS.push({
+        x: startX + c*(w+gap),
+        y: startY + r*(h+gap),
+        w: w, h: h,
+        occupied: false
+      });
+    }
+  }
+  
+  // Preencher vagas aleatoriamente
+  PARKING_SPOTS.forEach(spot => {
+    if (Math.random() > 0.3) {
+      spot.occupied = true;
+      createVehicle(spot.x + spot.w/2, spot.y + spot.h/2, 'PARKED');
+    }
+  });
+}
+initParking();
+
+// Classe do Veículo
 class Vehicle {
-  constructor() {
-    this.id = `TRK-${Math.floor(Math.random()*9000+1000)}`;
-    this.lane = Math.floor(Math.random() * LANES.length);
-    this.dir = LANES[this.lane].dir;
-    
-    // Tamanhos
-    this.w = 70 + Math.random() * 20; // 70 a 90 px
-    this.h = 35 + Math.random() * 10; // 35 a 45 px
-    
-    this.x = this.dir === 1 ? -this.w - 50 : ROAD.width + this.w + 50;
-    this.y = LANES[this.lane].y;
-    
-    // Velocidade Base (pixels/frame) - Alguns acima do limite para gerar multa
-    const isSpeeder = Math.random() < 0.3; 
-    this.baseSpeed = (isSpeeder ? 6.5 : 3.5) + Math.random() * 2;
-    this.speed = this.baseSpeed * this.dir;
-    this.currentSpeedKmh = Math.round(this.baseSpeed * 12);
-    
-    this.brand = BRANDS[Math.floor(Math.random() * BRANDS.length)];
-    this.model = MODELS[Math.floor(Math.random() * MODELS.length)];
-    this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
-    
-    this.plate = generatePlate();
-    this.isTampered = Math.random() < 0.15; // 15% de chance de placa adulterada
-    this.plateProgress = 0;
-    this.status = 'pending';
-    
+  constructor(x, y, state) {
+    this.x = x;
+    this.y = y;
+    this.state = state; // 'PARKED' ou 'DRIVING'
+    this.w = 30 + Math.random()*10;
+    this.h = 60 + Math.random()*20;
+    this.color = COLORS[Math.floor(Math.random()*COLORS.length)];
+    this.speed = 0;
+    this.dir = 1; // 1 = direita, -1 = esquerda
+    this.id = `ID-${Math.floor(Math.random()*9000+1000)}`;
+    this.plate = this.generatePlate();
     this.hasFine = false;
-    this.stopped = false;
+    this.fineReason = '';
+    this.confidence = 0;
+    this.isTarget = false;
+    
+    if (state === 'DRIVING') {
+      // Se for dirigindo, nasce de um lado da tela
+      this.x = Math.random() > 0.5 ? -100 : W + 100;
+      this.dir = this.x < 0 ? 1 : -1;
+      // Ajusta o Y para a rua (parte inferior)
+      this.y = H - 150 + Math.random() * 50;
+      this.speed = 2 + Math.random() * 3;
+      
+      // Chance de estar acima do limite (para multa)
+      this.isSpeeder = Math.random() < 0.4;
+      if (this.isSpeeder) this.speed *= 2.5;
+    }
+  }
+
+  generatePlate() {
+    const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const N = '0123456789';
+    return `${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${L[Math.floor(Math.random()*26)]}${N[Math.floor(Math.random()*10)]}${N[Math.floor(Math.random()*10)]}`;
   }
 
   update() {
-    // Lógica do Semáforo
-    const stopLine = this.dir === 1 ? ROAD.width * 0.5 : ROAD.width * 0.4;
-    
-    // Se o sinal estiver vermelho/amarelo e o carro estiver chegando perto da linha
-    if (lightState !== 'GREEN') {
-      if (this.dir === 1 && this.x < stopLine && this.x > stopLine - 100) {
-        this.stopped = true;
-        this.x += this.speed * 0.1; // Freia bruscamente
-        if (this.x > stopLine - this.w) this.x = stopLine - this.w;
-      } else if (this.dir === -1 && this.x > stopLine && this.x < stopLine + 100) {
-        this.stopped = true;
-        this.x += this.speed * 0.1;
-        if (this.x < stopLine + this.w) this.x = stopLine + this.w;
-      } else {
-        this.stopped = false;
-        this.x += this.speed;
+    if (this.state === 'DRIVING') {
+      this.x += this.speed * this.dir;
+      
+      // Se saiu da tela, remove
+      if ((this.dir === 1 && this.x > W + 100) || (this.dir === -1 && this.x < -100)) {
+        this.dead = true;
+        if (targetVehicle === this) targetVehicle = null;
       }
-    } else {
-      this.stopped = false;
-      this.x += this.speed;
-    }
 
-    // Zona de OCR
-    const inOcrZone = this.dir === 1 ? 
-      (this.x > ROAD.width * 0.2 && this.x < ROAD.width * 0.4) :
-      (this.x < ROAD.width * 0.8 && this.x > ROAD.width * 0.6);
-
-    if (inOcrZone && this.status === 'pending') {
-      this.status = 'reading';
-      document.getElementById('hAction').textContent = `OCR: LENDO ${this.plate}`;
-    }
-    
-    if (this.status === 'reading') {
-      this.plateProgress += 0.05;
-      if (this.plateProgress >= 1) {
-        this.status = this.isTampered ? 'tampered' : 'confirmed';
-        stats.total++;
+      // Se o carro passar pela área central da tela e ainda não teve a placa lida
+      if (!this.scanned && ((this.dir === 1 && this.x > W/2 - 50) || (this.dir === -1 && this.x < W/2 + 50))) {
+        this.scanned = true;
+        this.confidence = 0.85 + Math.random() * 0.14;
         
         // Verifica Multas
-        if (this.isTampered) {
-          this.applyFine('Adulteração de Placa');
-        } else if (this.currentSpeedKmh > SPEED_LIMIT) {
-          this.applyFine('Excesso de Velocidade');
-        } else if (this.stopped && lightState === 'RED') {
-          // Se estava parado no vermelho e avançou (simulação de avanço)
+        if (this.isSpeeder) {
+          this.hasFine = true;
+          this.fineReason = 'Excesso de Velocidade (> 60km/h)';
+          addLog(this);
+        } else if (Math.random() < 0.1) {
+          this.hasFine = true;
+          this.fineReason = 'Placa Adulterada (Art. 230)';
+          addLog(this);
+        } else {
+          addLog(this);
         }
-        
-        addLog(this);
-        document.getElementById('hAction').textContent = `ALVO PROCESSADO: ${this.plate}`;
       }
     }
   }
 
-  applyFine(reason) {
-    if (!this.hasFine) {
-      this.hasFine = true;
-      stats.fines++;
-      this.fineReason = reason;
-      document.getElementById('sFines').textContent = stats.fines;
-    }
-  }
-
-  // Desenha o carro com detalhes realistas
-  draw(ctx) {
+  draw() {
     ctx.save();
     ctx.translate(this.x, this.y);
-    if (this.dir === -1) ctx.rotate(Math.PI); // Vira o carro se estiver na mão contrária
+    if (this.dir === -1) ctx.rotate(Math.PI); // Inverte se estiver voltando
 
+    // Desenho do Carro Realista (Visão Superior)
     // Sombra
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.roundRect(-this.w/2 + 2, -this.h/2 + 4, this.w, this.h, 8);
+    ctx.roundRect(-this.w/2 + 2, -this.h/2 + 4, this.w, this.h, 5);
     ctx.fill();
 
-    // Rodas (Esteiras)
-    ctx.fillStyle = '#111';
-    ctx.fillRect(-this.w/2 + 10, -this.h/2 - 2, 12, 6);
-    ctx.fillRect(-this.w/2 + 10, this.h/2 - 4, 12, 6);
-    ctx.fillRect(this.w/2 - 22, -this.h/2 - 2, 12, 6);
-    ctx.fillRect(this.w/2 - 22, this.h/2 - 4, 12, 6);
-
-    // Carroceria
-    ctx.fillStyle = this.color.hex;
+    // Corpo
+    ctx.fillStyle = this.color;
     ctx.beginPath();
-    ctx.roundRect(-this.w/2, -this.h/2, this.w, this.h, 12);
+    ctx.roundRect(-this.w/2, -this.h/2, this.w, this.h, 6);
+    ctx.fill();
+
+    // Teto (Vidro)
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.beginPath();
+    ctx.roundRect(-this.w/2 + 4, -this.h/2 + 15, this.w - 8, this.h - 30, 4);
     ctx.fill();
     
-    // Brilho na lataria
-    const grad = ctx.createLinearGradient(-this.w/2, -this.h/2, -this.w/2, this.h/2);
-    grad.addColorStop(0, 'rgba(255,255,255,0.4)');
-    grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.2)');
-    ctx.fillStyle = grad;
+    // Para-brisa dianteiro
+    ctx.fillStyle = '#111';
     ctx.beginPath();
-    ctx.roundRect(-this.w/2, -this.h/2, this.w, this.h, 12);
+    ctx.moveTo(-this.w/2 + 4, -this.h/2 + 10);
+    ctx.lineTo(this.w/2 - 4, -this.h/2 + 10);
+    ctx.lineTo(this.w/2 - 6, -this.h/2 + 20);
+    ctx.lineTo(-this.w/2 + 6, -this.h/2 + 20);
     ctx.fill();
-
-    // Capô e Teto
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    ctx.beginPath();
-    ctx.roundRect(-this.w/2 + 15, -this.h/2 + 4, this.w - 35, this.h - 8, 6);
-    ctx.fill();
-
-    // Para-brisa e Vidros
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(this.w/2 - 30, -this.h/2 + 6, 12, this.h - 12, 4); // Dianteiro
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(-this.w/2 + 18, -this.h/2 + 6, 10, this.h - 12, 4); // Traseiro
-    ctx.fill();
-
+    
     // Faróis
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(this.w/2 - 5, -this.h/2 + 8, 4, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(this.w/2 - 5, this.h/2 - 8, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(-this.w/2 + 2, -this.h/2, 6, 4);
+    ctx.fillRect(this.w/2 - 8, -this.h/2, 6, 4);
     
     // Lanternas
     ctx.fillStyle = '#ff0000';
-    ctx.fillRect(-this.w/2 + 2, -this.h/2 + 6, 4, 6);
-    ctx.fillRect(-this.w/2 + 2, this.h/2 - 12, 4, 6);
+    ctx.fillRect(-this.w/2 + 2, this.h/2 - 4, 6, 4);
+    ctx.fillRect(this.w/2 - 8, this.h/2 - 4, 6, 4);
 
     ctx.restore();
+  }
 
-    // Desenha HUD da IA (Bounding Box)
-    if (targetVehicle && targetVehicle.id === this.id) {
-      ctx.strokeStyle = this.hasFine ? '#ff2a2a' : '#00e5ff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(this.x - this.w/2 - 5, this.y - this.h/2 - 5, this.w + 10, this.h + 10);
+  drawBoundingBox() {
+    // Cores idênticas ao print: Verde para Parked, Roxo para Driving
+    const isParked = this.state === 'PARKED';
+    const boxColor = this.hasFine ? '#ff0000' : (isParked ? '#00ff00' : '#ff00ff');
+    const label = `${isParked ? 'Car (Parked)' : 'Car (Driving)'}`;
+    
+    ctx.strokeStyle = boxColor;
+    ctx.lineWidth = this.isTarget ? 3 : 1.5;
+    
+    const bx = this.x - this.w/2 - 2;
+    const by = this.y - this.h/2 - 2;
+    const bw = this.w + 4;
+    const bh = this.h + 4;
+    
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Fundo da etiqueta preto
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 10px Arial';
+    const textWidth = ctx.measureText(label).width;
+    
+    // Só desenha a etiqueta se for Driving ou Alvo (para não poluir os Parked)
+    if (!isParked || this.isTarget) {
+      ctx.fillRect(bx, by - 16, textWidth + 8, 14);
+      // Texto da etiqueta (Verde ou Roxo)
+      ctx.fillStyle = boxColor;
+      ctx.fillText(label, bx + 4, by - 5);
       
-      ctx.fillStyle = this.hasFine ? '#ff2a2a' : '#00e5ff';
-      ctx.font = 'bold 11px monospace';
-      ctx.fillText(`${this.plate} | ${this.currentSpeedKmh}km/h`, this.x - this.w/2, this.y - this.h/2 - 10);
+      if (this.hasFine) {
+        ctx.fillStyle = '#ff0000';
+        ctx.fillText('! FINE', bx + textWidth + 12, by - 5);
+      }
     }
   }
 }
 
-function spawnVehicle() {
-  if (vehicles.length > 25) return;
-  vehicles.push(new Vehicle());
+function createVehicle(x, y, state) {
+  VEHICLES.push(new Vehicle(x, y, state));
 }
 
 function addLog(v) {
   const list = document.getElementById('logList');
-  if (list.children[0] && list.children[0].style.fontStyle === 'italic') list.innerHTML = '';
-  
   const div = document.createElement('div');
-  div.className = `log-item ${v.hasFine ? 'tampered' : ''}`;
+  div.className = `log-item ${v.hasFine ? 'fine' : ''}`;
   
-  let fineHtml = '';
-  if (v.hasFine) {
-    fineHtml = `<div class="fine-text">🚨 MULTA: ${v.fineReason} (Art. 230 CTB)</div>`;
-  }
+  let fineHtml = v.hasFine ? `<div class="log-fine-text">🚨 ${v.fineReason}</div>` : '';
 
   div.innerHTML = `
-    <div class="header-log">
-      <span class="p">${v.plate}</span>
-      <span class="t">${new Date().toLocaleTimeString('pt-BR')}</span>
+    <div class="log-header">
+      <span class="log-plate">${v.plate}</span>
+      <span style="color:#666;">${new Date().toLocaleTimeString('pt-BR')}</span>
     </div>
-    <div class="body-log">
-      <span>${v.brand} ${v.model} • ${v.color.name}</span>
-      <span>${v.currentSpeedKmh} km/h</span>
-    </div>
+    <div class="log-desc">Status: ${v.state === 'DRIVING' ? 'Em Movimento' : 'Estacionado'} | Confiança: ${(v.confidence*100).toFixed(1)}%</div>
     ${fineHtml}
   `;
-  list.prepend(div);
-  if (list.children.length > 30) list.removeChild(list.lastChild);
-}
-
-function updateTarget() {
-  // Foca no carro que está mais perto da linha do semáforo
-  let best = null;
-  let minDist = Infinity;
-  const stopLine = ROAD.width * 0.5;
-
-  for (const v of vehicles) {
-    if (v.status === 'pending' || v.hasFine) {
-      const dist = Math.abs(v.x - stopLine);
-      if (dist < minDist) { minDist = dist; best = v; }
-    }
+  
+  if (v.hasFine) {
+    list.prepend(div);
+    const totalFines = document.querySelectorAll('.log-item.fine').length;
+    document.getElementById('hFines').textContent = totalFines;
+    document.getElementById('totalFines').textContent = `${totalFines} INFRAÇÕES`;
+  } else {
+    list.appendChild(div);
   }
   
-  if (best && targetVehicle !== best) {
-    targetVehicle = best;
-    document.getElementById('tId').textContent = best.id;
-    document.getElementById('tType').textContent = `${best.brand} ${best.model}`;
-    document.getElementById('tSpeed').textContent = `${best.currentSpeedKmh} km/h`;
-    document.getElementById('tSpeed').className = `v ${best.currentSpeedKmh > SPEED_LIMIT ? 'danger' : ''}`;
-    document.getElementById('tColor').textContent = best.color.name;
-    document.getElementById('tStatus').textContent = best.hasFine ? 'INFRAÇÃO' : 'MONITORANDO';
-    document.getElementById('tStatus').style.color = best.hasFine ? 'var(--danger)' : 'var(--warn)';
-    
-    const plateEl = document.getElementById('tPlate');
-    plateEl.textContent = best.plate;
-    plateEl.className = `plate-display mercosul ${best.hasFine ? 'tampered' : (best.status === 'confirmed' ? 'scanned' : '')}`;
-  }
-}
-
-function updateUI() {
-  if (targetVehicle) {
-    document.getElementById('tProg').style.width = `${targetVehicle.plateProgress * 100}%`;
-    
-    // Desenha Zoom PTZ
-    zCtx.fillStyle = '#000';
-    zCtx.fillRect(0, 0, ZOOM.width, ZOOM.height);
-    zCtx.save();
-    
-    const scale = Math.max(ZOOM.width / targetVehicle.w, ZOOM.height / targetVehicle.h) * 0.8;
-    zCtx.translate(ZOOM.width/2, ZOOM.height/2);
-    zCtx.scale(scale, scale);
-    zCtx.translate(-targetVehicle.x, -targetVehicle.y);
-    
-    // Chama a função de desenho do carro no zoom
-    targetVehicle.draw(zCtx);
-    zCtx.restore();
-    
-    zCtx.strokeStyle = targetVehicle.hasFine ? 'var(--danger)' : 'var(--accent)';
-    zCtx.lineWidth = 2;
-    zCtx.strokeRect(ZOOM.width/2 - 50, ZOOM.height/2 - 40, 100, 80);
-  }
+  if (list.children.length > 20) list.removeChild(list.firstChild);
 }
 
 // Loop Principal
-function loop(t) {
-  if (t - fpsTime > 1000) {
-    currentFps = frames;
-    document.getElementById('hFps').textContent = currentFps;
-    frames = 0; fpsTime = t;
-  }
-  frames++;
-
-  document.getElementById('hClock').textContent = new Date().toLocaleTimeString('pt-BR');
-
-  // Lógica do Semáforo
-  lightTimer++;
-  if (lightState === 'GREEN' && lightTimer > 300) { lightState = 'YELLOW'; lightTimer = 0; document.getElementById('hAction').textContent = "SINAL AMARELO"; }
-  else if (lightState === 'YELLOW' && lightTimer > 60) { lightState = 'RED'; lightTimer = 0; document.getElementById('hAction').textContent = "SINAL VERMELHO"; }
-  else if (lightState === 'RED' && lightTimer > 250) { lightState = 'GREEN'; lightTimer = 0; document.getElementById('hAction').textContent = "SINAL VERDE"; }
-
-  // Desenha Asfalto e Pista
-  ctx.fillStyle = '#1e293b'; // Asfalto
-  ctx.fillRect(0, 0, ROAD.width, ROAD.height);
+function loop() {
+  // Fundo simulando asfalto (Google Maps style)
+  ctx.fillStyle = '#444';
+  ctx.fillRect(0, 0, W, H);
   
-  // Calçada/Gramado
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, ROAD.width, 80);
-  ctx.fillRect(0, ROAD.height - 80, ROAD.width, 80);
-
-  // Faixas da pista
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 4;
-  ctx.setLineDash([30, 20]);
-  ctx.beginPath(); ctx.moveTo(0, 280); ctx.lineTo(ROAD.width, 280); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, 480); ctx.lineTo(ROAD.width, 480); ctx.stroke();
+  // Desenhar linhas de estacionamento
+  ctx.strokeStyle = '#aaa';
+  ctx.lineWidth = 2;
+  PARKING_SPOTS.forEach(s => {
+    ctx.strokeRect(s.x, s.y, s.w, s.h);
+  });
+  
+  // Desenhar a rua na parte de baixo
+  ctx.fillStyle = '#333';
+  ctx.fillRect(0, H - 180, W, 180);
+  ctx.strokeStyle = '#fff';
+  ctx.setLineDash([20, 20]);
+  ctx.beginPath();
+  ctx.moveTo(0, H - 90);
+  ctx.lineTo(W, H - 90);
+  ctx.stroke();
   ctx.setLineDash([]);
 
-  // Linha do Semáforo (Zebra)
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  const stopLine1 = ROAD.width * 0.5;
-  const stopLine2 = ROAD.width * 0.4;
-  for(let i=80; i<ROAD.height-80; i+=30) {
-    ctx.fillRect(stopLine1 - 10, i, 10, 20); // Mão 1
-    ctx.fillRect(stopLine2, i, 10, 20);     // Mão 2
+  // Spawnar carros em movimento aleatoriamente
+  if (Math.random() < 0.03 && VEHICLES.filter(v => v.state === 'DRIVING').length < 8) {
+    createVehicle(0, 0, 'DRIVING');
   }
 
-  // Desenha Semáforo
-  const sX = ROAD.width / 2;
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(sX - 20, 20, 40, 90);
-  ctx.fillStyle = lightState === 'RED' ? '#ff2a2a' : '#330000';
-  ctx.beginPath(); ctx.arc(sX, 40, 12, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = lightState === 'YELLOW' ? '#ffb020' : '#332200';
-  ctx.beginPath(); ctx.arc(sX, 65, 12, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = lightState === 'GREEN' ? '#00ff9c' : '#003311';
-  ctx.beginPath(); ctx.arc(sX, 90, 12, 0, Math.PI*2); ctx.fill();
-
-  // Spawn
-  if (Math.random() < 0.04) spawnVehicle();
-
-  // Update Veículos
-  for (let i = vehicles.length - 1; i >= 0; i--) {
-    const v = vehicles[i];
+  // Atualiza e desenha todos os veículos
+  for (let i = VEHICLES.length - 1; i >= 0; i--) {
+    const v = VEHICLES[i];
     v.update();
-    v.draw(ctx);
-
-    if ((v.dir === 1 && v.x > ROAD.width + 150) || (v.dir === -1 && v.x < -150)) {
-      vehicles.splice(i, 1);
-    }
+    v.draw();
   }
 
-  updateTarget();
-  updateUI();
-  document.getElementById('hTracks').textContent = vehicles.length;
+  // Desenha as bounding boxes por cima de tudo
+  VEHICLES.forEach(v => v.drawBoundingBox());
+
+  // Lógica de Seleção de Alvo (PTZ)
+  let closest = null;
+  let minDist = Infinity;
+  const centerX = W / 2;
+  
+  VEHICLES.forEach(v => {
+    if (v.state === 'DRIVING' && !v.dead) {
+      const dist = Math.abs(v.x - centerX);
+      if (dist < minDist) { minDist = dist; closest = v; }
+    }
+  });
+
+  if (closest !== targetVehicle) {
+    if (targetVehicle) targetVehicle.isTarget = false;
+    targetVehicle = closest;
+    if (targetVehicle) targetVehicle.isTarget = true;
+  }
+
+  // Atualiza Painel PTZ
+  const targetBox = document.getElementById('targetBox');
+  if (targetVehicle) {
+    targetBox.classList.add('active');
+    document.getElementById('zId').textContent = targetVehicle.id;
+    document.getElementById('zSpeed').textContent = targetVehicle.isSpeeder ? '85 km/h' : '45 km/h';
+    document.getElementById('zPlate').textContent = targetVehicle.plate;
+    
+    // Renderiza o Zoom
+    zCtx.fillStyle = '#000';
+    zCtx.fillRect(0, 0, zoomCanvas.width, zoomCanvas.height);
+    zCtx.save();
+    const scale = Math.max(zoomCanvas.width / targetVehicle.w, zoomCanvas.height / targetVehicle.h) * 1.5;
+    zCtx.translate(zoomCanvas.width/2, zoomCanvas.height/2);
+    zCtx.scale(scale, scale);
+    zCtx.translate(-targetVehicle.x, -targetVehicle.y);
+    
+    // Desenha o carro no zoom (simulando a câmera focando)
+    zCtx.fillStyle = targetVehicle.color;
+    zCtx.beginPath();
+    zCtx.roundRect(targetVehicle.x - targetVehicle.w/2, targetVehicle.y - targetVehicle.h/2, targetVehicle.w, targetVehicle.h, 6);
+    zCtx.fill();
+    zCtx.fillStyle = '#111';
+    zCtx.fillRect(targetVehicle.x - targetVehicle.w/2 + 4, targetVehicle.y - targetVehicle.h/2 + 15, targetVehicle.w - 8, targetVehicle.h - 30);
+    zCtx.restore();
+    
+    // Crosshair
+    zCtx.strokeStyle = '#00ff00';
+    zCtx.lineWidth = 1;
+    zCtx.strokeRect(zoomCanvas.width/2 - 30, zoomCanvas.height/2 - 50, 60, 100);
+  } else {
+    targetBox.classList.remove('active');
+  }
+
+  document.getElementById('hCount').textContent = VEHICLES.length;
+
   requestAnimationFrame(loop);
 }
 
-setTimeout(() => {
-  for(let i=0;i<5;i++) spawnVehicle(); 
-  requestAnimationFrame(loop);
-}, 500);
+// Inicia
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
